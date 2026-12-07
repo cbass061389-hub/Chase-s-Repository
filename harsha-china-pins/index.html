@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HIE Pins &amp; Inserts China Sourcing</title>
+<meta name="claude:search" content="A briefing memo on moving metal pins and inserts used in cue production from US suppliers to a Chinese supplier. It covers the timeline, which parts are approved, a per-unit price comparison chart, estimated savings, risks and next steps with owners. Reads like a well-set internal memo with tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: internal briefing memo, calm and factual, conclusion first
+   IDEA: a buyer's cost-down brief, the kind handed across a desk
+   PICTURE: paired bars, US cost vs China landed cost, per part
+   COLOUR and TYPE: white, ink, carmine for US cost, prussian for China; Literata throughout
+   LAYOUT: single memo column, section links, tables that stack on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e6e8ec);--mute:light-dark(#5a606b,#9aa1ad);--rule:light-dark(#dfe2e7,#2a2f38);--us:light-dark(#c1121f,#ef5b64);--cn:light-dark(#0b4f8a,#5aa2e6);--soft:light-dark(#f5f6f8,#171b22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Literata,Georgia,serif;overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;padding:clamp(24px,4vw,56px) max(5vw,16px)}
+h1{font-size:clamp(30px,4.6vw,44px);line-height:1.08;font-weight:600;margin:0 0 10px;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;font-weight:600;margin:44px 0 12px;text-wrap:balance}
+h3{font-size:17px;font-weight:600;margin:24px 0 6px}
+.meta{color:var(--mute);font-size:14px;margin:0 0 20px}
+nav.scroll{display:flex;gap:18px;white-space:nowrap;border-block:1px solid var(--rule);padding:10px 0;margin:0 0 28px;font-size:14px}
+nav a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--rule)}
+nav a:hover,nav a:focus-visible{border-color:var(--ink)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2}}
+.lead{font-size:19px;line-height:1.5;margin:0 0 18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin:22px 0}
+.kpis div{background:var(--bg);padding:14px 16px}
+.kpis b{display:block;font-size:clamp(24px,3.4vw,32px);line-height:1.1;font-weight:600;white-space:nowrap}
+.kpis span{font-size:14px;color:var(--mute)}
+ul,ol{padding-left:1.2em}li{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:10px 0 6px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--mute)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:var(--mute)}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:10px;white-space:nowrap;border:1px solid currentColor}
+.ok{color:var(--cn)}.warn{color:#b26a00}.off{color:var(--mute)}.bad{color:var(--us)}
+.chart{margin:18px 0 8px}
+.row{display:grid;grid-template-columns:11em minmax(0,1fr);gap:12px;align-items:center;margin:9px 0}
+.row .lbl{font-size:14px;line-height:1.3}
+.bars{display:grid;gap:3px}
+.bar{height:16px;border-radius:2px;display:flex;align-items:center}
+.bar i{font-style:normal;font-size:13px;padding-left:calc(100% + 6px);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar.us{background:var(--us)}.bar.cn{background:var(--cn)}
+.legend{display:flex;gap:18px;font-size:14px;color:var(--mute);flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;border-radius:2px;background:var(--c)}
+.callout{background:var(--soft);border-left:3px solid var(--us);padding:14px 18px;margin:18px 0}
+.callout p{margin:0}
+.scroll{overflow-x:auto}.scroll a{flex:none}
+html{scroll-padding-top:72px}
+@media(max-width:600px){.row{grid-template-columns:1fr;gap:4px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+<h1>HIE pins and inserts: China sourcing cuts unit cost roughly in half, but Predator only sees it once HIE reprices the cues</h1>
+<p class="meta">Briefing for Harsha Daharwal · Prepared by Chase Bass, Supply Chain · Status as of December 7, 2026</p>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#summary">Summary</a><a href="#why">Why</a><a href="#timeline">Timeline</a><a href="#scope">Scope</a><a href="#pricing">Pricing</a><a href="#savings">Savings</a><a href="#risks">Risks</a><a href="#next">Next steps</a>
+</nav>
+
+<section id="summary">
+<h2>Executive summary</h2>
+<p class="lead">Six of HIE's pins and inserts are approved for production from Prosperity Hardware (Dongguan). HIE will buy them directly, in RMB, instead of buying US-made parts through Predator. China pricing runs 37–60% below our US cost per part.</p>
+
+<div class="kpis">
+<div><b>6 of 11</b><span>active parts approved</span></div>
+<div><b>37–60%</b><span>lower unit cost vs US, incl. 13% VAT</span></div>
+<div><b>$0.79–$6.31</b><span>saved per part</span></div>
+<div id="kpi-annual"><b>TBD</b><span>est. annual savings (see Savings)</span></div>
+</div>
+
+<h3>Top-line conclusion</h3>
+<p>The sourcing work is done for the six high-volume parts. What's left is commercial: HIE has not yet sent revised cue pricing. Until it does, HIE keeps the savings and Predator only gets supply security.</p>
+
+<h3>Key risks</h3>
+<ul>
+<li><b>No cue price reduction yet.</b> This is the only way the savings reach Predator.</li>
+<li><b>US supply is closing.</b> Eastern Turning stopped making radial pins on 11/18/26. Chinese Customs also blocks coating of imported pins at HIE's finishers. Going back to US parts is no longer a real option.</li>
+<li><b>Three parts are still unsampled:</b> 172, 103 and 135. Part 172 is needed now for the new AIR2 order (HIE PO 13903).</li>
+<li><b>The tri-party agreement has not been drafted.</b> Nothing written yet covers pricing, quality responsibility or who owns a defect.</li>
+</ul>
+
+<h3>Recommended action</h3>
+<p>Tie the cue price change to the first HIE PO built with China pins. Ask HIE for a revised cue price list by SKU, effective on a named PO number, before they place their first Prosperity order for the confirmed parts. We already accepted HIE's pin choice and approved samples. The price change is the remaining deliverable on their side.</p>
+</section>
+
+<section id="why">
+<h2>Why we did this</h2>
+<ul>
+<li><b>Customs.</b> Chinese Customs now traces the full route of overseas-sourced components, including outsourced steps like coating and anodizing. HIE's coating factories have started refusing imported pins. That puts HIE production at risk while it runs on US pins.</li>
+<li><b>Cost.</b> US pins and inserts cost $2–11 each, and we pay freight to ship them to Dongguan. The plan from the start, set as an objective before the May 2026 trip, was to source direct in China and use the lower component cost to push cue and shaft prices down.</li>
+<li><b>US supply.</b> Eastern Turning exited radial pin production on 11/18/26, which leaves AerospaceC as the only remaining US source.</li>
+</ul>
+</section>
+
+<section id="timeline">
+<h2>Timeline</h2>
+<table class="stack">
+<thead><tr><th>Date</th><th>What happened</th></tr></thead>
+<tbody>
+<tr><td>Early 2026</td><td>Prosperity starts sampling all current HIE pins and inserts.</td></tr>
+<tr><td>Apr 13, 2026</td><td>China trip objective set: meet Prosperity before HIE and use direct sourcing to drive cue cost down.</td></tr>
+<tr><td>May 7, 2026</td><td>On-site meeting at Prosperity in Dongguan. They quote all existing pins and inserts.</td></tr>
+<tr><td>Oct 2, 2026</td><td>Vincent approves radial SS (090), radial aluminum (091), Uni-Loc SS (106) and mini Uni-Loc SS (173).</td></tr>
+<tr><td>Oct 6, 2026</td><td>Target set: HIE should pay $2–4 less per part than it pays for our US-sourced parts.</td></tr>
+<tr><td>Oct 9, 2026</td><td>Prosperity formal RFQ: ex-works, tax excluded, passivated, polished, boxed. 50% deposit.</td></tr>
+<tr><td>Oct 12–15, 2026</td><td>Monday meeting decisions (Ethan): draft a tri-party agreement once pricing is set, HIE orders direct from Prosperity, HIE reprices cues, and we track which PO the new pins start on.</td></tr>
+<tr><td>Oct 30, 2026</td><td>Derek approves Uni-Loc titanium (165) and Uni-Loc brass insert (104). That makes six parts confirmed.</td></tr>
+<tr><td>Nov 3, 2026</td><td>ZhengJia (same address and phone as Prosperity) quotes HIE in RMB, natural finish, MOQ 2,000.</td></tr>
+<tr><td>Nov 5, 2026</td><td>River (HIE) sends the per-cue price difference for the six parts.</td></tr>
+<tr><td>Nov 18, 2026</td><td>Eastern Turning stops making radial pins.</td></tr>
+<tr><td>Nov 26, 2026</td><td>HIE asks for urgent samples of 172, 103 and 135 because of the new AIR2 order.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="scope">
+<h2>Scope: where each part stands</h2>
+<p>HIE drops the trailing "A" from the material number for the China version (BJT00090A becomes BJT00090).</p>
+<table class="stack">
+<thead><tr><th>HIE part</th><th>Description</th><th>Status</th><th>Approved by</th></tr></thead>
+<tbody>
+<tr><td>BJT00090</td><td>Radial pin, stainless</td><td><span class="tag ok">Confirmed</span></td><td>Vincent, 10/2</td></tr>
+<tr><td>BJT00091</td><td>Radial pin, aluminum</td><td><span class="tag ok">Confirmed</span></td><td>Vincent, 10/2</td></tr>
+<tr><td>BJT00106</td><td>Uni-Loc pin, stainless</td><td><span class="tag ok">Confirmed</span></td><td>Vincent, 10/2</td></tr>
+<tr><td>BJT00173</td><td>Mini Uni-Loc pin, stainless</td><td><span class="tag ok">Confirmed</span></td><td>Vincent, 10/2</td></tr>
+<tr><td>BJT00165</td><td>Uni-Loc pin, titanium</td><td><span class="tag ok">Confirmed</span></td><td>Derek, 10/30</td></tr>
+<tr><td>BJT00104</td><td>Uni-Loc insert, brass</td><td><span class="tag ok">Confirmed</span></td><td>Derek, 10/30</td></tr>
+<tr><td>New</td><td>Short aluminum pin (BK Rush)</td><td><span class="tag warn">Testing</span></td><td>First lot was the wrong size and has been remade. Testing on 2 samples.</td></tr>
+<tr><td>BJT00172</td><td>Mini radial pin, aluminum (AIR2)</td><td><span class="tag bad">Sample needed now</span></td><td>Quoted $0.80, MOQ 1k</td></tr>
+<tr><td>BJT00103</td><td>Uni-Loc brass insert, extended (BK4)</td><td><span class="tag bad">Sample needed now</span></td><td></td></tr>
+<tr><td>BJT00135</td><td>Bullet SS pin (extensions)</td><td><span class="tag bad">Sample needed now</span></td><td></td></tr>
+<tr><td>BJT00140 / 134</td><td>Radial titanium; bullet brass insert</td><td><span class="tag off">Likely discontinued</span></td><td>Confirm with Vincent</td></tr>
+<tr><td>116 / 139 / 136</td><td>Uni-Loc brass pin, radial extension pin, bullet brass pin, radial brass</td><td><span class="tag off">Discontinued</span></td><td>No action</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="pricing">
+<h2>Pricing: US cost vs China</h2>
+<p>The China price is ZhengJia's Nov 3 RMB quote converted at 6.7 RMB per dollar, plus the 13% VAT HIE pays on a domestic purchase. The US price is the last purchase price in NetSuite.</p>
+<div class="legend"><span style="--c:var(--us)">US cost (NetSuite)</span><span style="--c:var(--cn)">China cost incl. VAT</span></div>
+<div class="chart" id="chart"></div>
+
+<table>
+<thead><tr><th>Part</th><th class="n">US cost</th><th class="n">China ex-VAT</th><th class="n">China incl. VAT</th><th class="n">Saved / unit</th><th class="n">%</th></tr></thead>
+<tbody id="ptab"></tbody>
+</table>
+<p class="note">The mini Uni-Loc (173) is not in the NetSuite cost export, so it has no US comparison. Prosperity's Oct 9 USD quote (passivated and polished) came in close to these prices: 090 at $1.50, 091 at $1.20, 106 at $1.90, 104 at $1.20, 165 at $4.00, 173 at $1.40.</p>
+
+<div class="callout">
+<p><b>HIE's numbers don't match ours.</b> River's 11/5 per-cue differences are 090 −$4.37, 091 −$3.98, 106 −$2.14, 104 −$0.74, 165 −$14.65 and 173 −$1.12. For 090, 091 and 165 these are 2–3× our per-unit gap. Either HIE's "current price" includes freight, duty or coating it adds on top of our invoice, or some cues use more than one pin. Either way, HIE's figures are the baseline for the cue price cut. Ask River to show the current-cost basis for each part.</p>
+</div>
+</section>
+
+<section id="savings">
+<h2>Savings</h2>
+<div id="savings-body">
+<p>Annual sizing is pending the HIE PO volume pull.</p>
+</div>
+<h3>How the savings reach Predator</h3>
+<ol>
+<li><b>Cue price reduction (the real prize).</b> HIE's cost drops by the per-cue amounts above. Each SKU should drop by the same amount, or close to it.</li>
+<li><b>Freight and handling.</b> We stop shipping pins from Jacksonville to Dongguan. Griffin's team no longer picks and packs them, and the resale invoices stop.</li>
+<li><b>Working capital.</b> We stop buying from Eastern Turning and AerospaceC ahead of HIE's orders and then waiting Net 45 to be paid back.</li>
+</ol>
+</section>
+
+<section id="risks">
+<h2>Risks and open issues</h2>
+<table class="stack">
+<thead><tr><th>Issue</th><th>Impact</th><th>Mitigation</th></tr></thead>
+<tbody>
+<tr><td>No revised cue pricing from HIE</td><td>HIE keeps 100% of the savings</td><td>Make the price list a condition of the first Prosperity PO</td></tr>
+<tr><td>Uni-Loc SS resold below cost</td><td>INV68818 (8/28/26) billed HIE $3.50 for parts that cost us $4.27, a $0.77 loss on each of 4,600 pcs (~$3.5k)</td><td>Check whether it was a price error or an agreed rate. Either way, it should stop once the switch happens.</td></tr>
+<tr><td>Finish change</td><td>The RMB quote is natural finish. The USD quote included passivation and polish.</td><td>Confirm which finish Vincent and Derek approved, and quote on that basis</td></tr>
+<tr><td>Transition stock</td><td>PO TC-UNI-LOC0327 still has 1,752 brass inserts (104) due 12/15</td><td>Ship them and let HIE switch on its next order, in line with the "use existing stock first" rule</td></tr>
+<tr><td>No tri-party agreement</td><td>Quality claims and responsibility for defects are unclear</td><td>Ethan drafts it. It should cover pricing, specs, approved finish, defect ownership and price-review cadence.</td></tr>
+<tr><td>Unsampled parts</td><td>The AIR2 order needs 172 now</td><td>Expedite samples for 172, 103 and 135</td></tr>
+<tr><td>Supplier terms</td><td>50% deposit and MOQ of 2,000 per part (50k on some USD quote lines)</td><td>That risk now sits with HIE, but watch for a MOQ excuse in lead times</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="next">
+<h2>Next steps</h2>
+<table class="stack">
+<thead><tr><th>Action</th><th>Owner</th><th>When</th></tr></thead>
+<tbody>
+<tr><td>Get HIE's revised cue price list by SKU, with the effective PO number and the cost basis for River's per-cue deltas</td><td>Harsha</td><td>Before HIE's first Prosperity PO</td></tr>
+<tr><td>Draft the tri-party agreement (HIE / Prosperity / Predator)</td><td>Ethan</td><td>Dec 2026</td></tr>
+<tr><td>Sample and approve 172, 103 and 135. Close out the short aluminum pin test.</td><td>Vincent, Derek</td><td>172 first (AIR2)</td></tr>
+<tr><td>Confirm the approved finish and get a matching quote</td><td>Derek</td><td>With the agreement</td></tr>
+<tr><td>Decide on the 1,752 inserts on PO 0327 (recommended: ship them)</td><td>Chase</td><td>This week</td></tr>
+<tr><td>Stop US purchasing for confirmed parts once open POs ship. Close remaining Eastern Turning and AerospaceC orders.</td><td>Sonya, Griffin</td><td>After 0327 ships</td></tr>
+<tr><td>Investigate the $3.50 Uni-Loc SS price on INV68818</td><td>Harsha</td><td>Dec 2026</td></tr>
+<tr><td>Track the PO where China pins start, and check that cue invoices reflect the new price</td><td>Harsha</td><td>Ongoing</td></tr>
+</tbody>
+</table>
+</section>
+</div>
+
+<script>
+{
+const P=[
+ ["BJT00090","Radial SS",3.75,1.39],
+ ["BJT00091","Radial aluminum",2.25,0.94],
+ ["BJT00106","Uni-Loc SS",4.27,1.70],
+ ["BJT00173","Mini Uni-Loc SS",null,1.19],
+ ["BJT00104","Uni-Loc brass insert",2.14,1.19],
+ ["BJT00165","Uni-Loc titanium",10.49,3.70]
+];
+const f=v=>v==null?"n/a":"$"+v.toFixed(2);
+const max=Math.max(...P.map(p=>p[2]||0));
+document.getElementById("chart").innerHTML=P.map(([c,n,us,cn])=>{const v=cn*1.13;return `<div class="row"><div class="lbl">${n}<br><span class="note">${c}</span></div><div class="bars">${us?`<div class="bar us" style="width:${us/max*82}%"><i>${f(us)}</i></div>`:`<div class="note">US cost not in NetSuite</div>`}<div class="bar cn" style="width:${v/max*82}%"><i>${f(v)}</i></div></div></div>`}).join("");
+document.getElementById("ptab").innerHTML=P.map(([c,n,us,cn])=>{const v=cn*1.13,s=us?us-v:null;return `<tr><td>${c} ${n}</td><td class="n">${f(us)}</td><td class="n">${f(cn)}</td><td class="n">${f(v)}</td><td class="n">${f(s)}</td><td class="n">${s?Math.round(s/us*100)+"%":"n/a"}</td></tr>`}).join("");
+}
+</script>
+</body>
+</html>
