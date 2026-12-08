@@ -559,6 +559,7 @@ def command_launch_test(args: argparse.Namespace) -> int:
     import pandas as pd
 
     from .predict.inputs import InputError
+    from .predict.launch_report import write_launch_html
     from .predict.launch_test import launch_test, proposals_template
     from .predict.pipeline import STATE_FILE
     from .predict.settings import load_settings
@@ -594,6 +595,7 @@ def command_launch_test(args: argparse.Namespace) -> int:
     stamp = pd.Timestamp.now().strftime("%Y%m%d-%H%M%S")
     result.proposals.to_csv(out_dir / f"launch_test_{stamp}.csv", index=False)
     result.impact.to_csv(out_dir / f"launch_test_{stamp}_pushed_lines.csv", index=False)
+    page = write_launch_html(result, out_dir / f"launch_test_{stamp}.html", state.as_of)
     show = ["name", "dept", "priority", "qty", "hie_finish_leave_alone", "ready_leave_alone", "ready_as_usual",
             "launch_date", "ready_vs_launch_days_leave_alone", "order_by_date_leave_alone", "verdict"]
     logger.info("model as of %s (%s)", state.as_of.date(), state_path)
@@ -602,6 +604,7 @@ def command_launch_test(args: argparse.Namespace) -> int:
     logger.info("%d make launch, %d at risk, %d late. Existing lines pushed: %d (%.0f units, median +%.0f days)",
                 s["make_launch"], s["at_risk"], s["late"], s["existing_lines_pushed"],
                 s["existing_units_pushed"], s["median_push_days"])
+    logger.info("report:  %s", page)
     logger.info("written: %s", out_dir)
     return EXIT_OK
 

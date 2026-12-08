@@ -87,7 +87,7 @@ def _proposal_lines(proposals: pd.DataFrame, lines: pd.DataFrame, behaviour: pd.
             "not_before": po_date + pd.Timedelta(days=lag.get(pool, 0.0)),
             "original_pi_date": pd.NaT, "expected_receipt_date": pd.NaT, "hie_last_date": pd.NaT,
             "start_actual": pd.NaT, "qty_effective": qty, "qty_produced": 0.0, "qty_scheduled": 0.0,
-            "qty_unscheduled": qty, "qty_stale_open": 0.0, "hie_plan_100": pd.NaT,
+            "qty_unscheduled": qty, "qty_stale_open": 0.0, "hie_plan_100": pd.NaT, "no_cancel": True,
             "_priority": prio, "_po_date": po_date,
         })
     return pd.DataFrame(rows)
@@ -100,7 +100,7 @@ def launch_test(lines: pd.DataFrame, hie_rows: pd.DataFrame, profiles: dict, beh
     """Forecast proposals inside the live queue. ``baseline`` = forecast lines without them (reused if given)."""
     new = _proposal_lines(proposals, lines, behaviour, as_of, settings, priority)
     base = baseline if baseline is not None else forecast(lines, hie_rows, profiles, behaviour, as_of, settings).lines
-    combined = pd.concat([lines.assign(not_before=pd.NaT), new.drop(columns=["_priority", "_po_date"])],
+    combined = pd.concat([lines.assign(not_before=pd.NaT, no_cancel=False), new.drop(columns=["_priority", "_po_date"])],
                          ignore_index=True)
     with_new = forecast(combined, hie_rows, profiles, behaviour, as_of, settings).lines
 
@@ -152,6 +152,11 @@ def launch_test(lines: pd.DataFrame, hie_rows: pd.DataFrame, profiles: dict, beh
         "existing_lines_pushed": int(len(impact)),
         "existing_units_pushed": float(impact["qty_effective"].sum()) if len(impact) else 0.0,
         "median_push_days": float(impact["pushed_days"].median()) if len(impact) else 0.0,
+        # How far out each proposal's department is already booked, before the proposals.
+        "booked_through": {str(pool): (str(d.date()) if pd.notna(d) else None)
+                           for pool, d in base.assign(pool=base["pool"].astype(str))
+                           .groupby("pool")["A_expected_100"].max().items()
+                           if pool in set(result["dept"].astype(str))},
     }
     return LaunchTest(proposals=result, impact=impact, summary=summary)
 

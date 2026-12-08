@@ -75,6 +75,8 @@ and slow), ready-to-sell date (finish + distribution), days vs launch, the
 latest PO date that still makes launch with today's queue, and a verdict:
 *makes launch*, *at risk* (late only if we keep changing plans), *late even if
 nobody touches the plan*, or *beyond horizon* (department backlog too deep).
+Each run writes a one-page HTML report (timeline per proposal, who a rush
+pushes) next to the two CSVs. A proposed line is never assumed cancelled.
 
 ## Before the first real run
 

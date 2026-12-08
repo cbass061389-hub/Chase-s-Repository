@@ -298,3 +298,12 @@ class TestLaunchTest(unittest.TestCase):
         with self.assertRaises(InputError):
             launch_test(self.history.lines, self.inputs.hie_rows, self._profiles(), self.history.behaviour,
                         pd.Timestamp(AS_OF), self.settings, pd.DataFrame([{"name": "X", "qty": 10}]))
+
+    def test_report_page_is_written(self) -> None:
+        from sc.predict.launch_report import write_launch_html
+
+        res = self._run("front")
+        page = write_launch_html(res, self.tmp / "launch.html", pd.Timestamp(AS_OF))
+        text = page.read_text(encoding="utf-8")
+        self.assertIn("NEW ONE", text)
+        self.assertIn("Who a rush pushes", text)

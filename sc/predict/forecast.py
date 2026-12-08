@@ -148,7 +148,9 @@ def _simulate(open_lines: pd.DataFrame, hie: pd.DataFrame, profile: CapacityProf
         if produced > 0:
             last_done = line.start_actual if pd.isna(line.hie_last_date) else min(line.hie_last_date, as_of)
             events.append((pd.Timestamp(last_done), produced))
-        unscheduled = float(line.qty_unscheduled) * (1.0 - cancel)
+        # A what-if line is the plan being tested: it is never assumed cancelled.
+        line_cancel = 0.0 if bool(getattr(line, "no_cancel", False) or False) else cancel
+        unscheduled = float(line.qty_unscheduled) * (1.0 - line_cancel)
         denominator = sum(q for _, q in events) + unscheduled
         earliest = max(origin, line.po_date + pd.Timedelta(days=lag_days))
         not_before = getattr(line, "not_before", pd.NaT)
