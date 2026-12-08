@@ -143,6 +143,8 @@ class Config:
     repo_root: Path
     config_path: Path
     _paths: Dict[str, str] = field(default_factory=dict)
+    # Raw `predict:` section. Validated by sc.predict.settings, which owns it.
+    predict: Dict[str, Any] = field(default_factory=dict)
 
     def path(self, name: str) -> Path:
         """Resolve a named output path from ``paths:``, relative to the repo root."""
@@ -263,4 +265,5 @@ def load_config(config_path: Path | str | None = None) -> Config:
         repo_root=resolved.parent.parent,
         config_path=resolved,
         _paths={str(k): str(v) for k, v in _require(raw, "paths", dict, "config root").items()},
+        predict=dict(raw.get("predict") or {}),
     )

@@ -17,7 +17,12 @@ python -m sc.cli schemas       # recover each export's schema from the M
 python -m sc.cli reconcile     # where the forked query logic diverges
 python -m sc.cli formulas      # what the calculation engines compute
 python -m sc.cli extract       # land the canonical layer
+python -m sc.cli predict       # HIE: whose delay is it, and when will open POs finish
 ```
+
+> **New: predictive HIE schedule — [`docs/PREDICT.md`](docs/PREDICT.md).** It splits
+> every late HIE line into *our plan changes* / *overload* / *HIE execution*, and
+> forecasts every unscheduled unit twice: plan frozen vs business as usual.
 
 > **Read `SCHEMA.md` §5 first.** `Position Engine` column P — Monthly Run Rate,
 > the denominator of months-of-supply — is `#REF!` in all 2,213 rows, and

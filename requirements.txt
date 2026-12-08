@@ -6,8 +6,9 @@ PyYAML>=6.0
 # Phase 1 (canonical model) — needed to import sc/models.py.
 pydantic>=2.0
 
-# Phases 2+ (extract, normalize, warehouse). Not yet imported by any code.
-# pandas>=2.0
+# Phases 2+ (extract, normalize, warehouse) and `predict`.
+pandas>=2.0
+numpy>=1.24
 # pyarrow>=14.0
-# openpyxl>=3.1        # structure fallback only; the probes are zip-level
+openpyxl>=3.1          # predict: reads HIEProdFlat from the .xlsm, writes the results workbook
 # pywin32>=306 ; sys_platform == "win32"   # Excel COM refresh driver (Phase 3)

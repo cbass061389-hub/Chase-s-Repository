@@ -16,6 +16,9 @@ work/*
 data/drop/*
 !data/drop/.gitkeep
 
+# Predict snapshots: dated copies of the PO export and HIE plan. Business data.
+data/history/
+
 # Local Excel debris
 ~$*
 *.tmp

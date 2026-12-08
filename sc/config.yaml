@@ -290,3 +290,97 @@ extract:
     max_null_key_ratio: 0.0        # a null SKU is never acceptable
     max_unknown_location_ratio: 0.02
     min_rows: 1
+
+# ==========================================================================
+# PREDICTIVE PRODUCTION SCHEDULE — `python -m sc.cli predict`
+# Answers: is HIE the problem, or is what we do to the plan after it exists?
+# Every threshold that shapes that answer lives here, not in code.
+# ==========================================================================
+predict:
+  inputs:
+    # NetSuite PO line export (id 2600946). For history to mean anything this
+    # saved search must include CLOSED / fully received lines, not just open
+    # ones — completed POs are the training data.
+    po_file: "data/drop/predict/po_lines.csv"
+    # HIE production schedule, one row per production entry. A CSV, or the
+    # Shipment Request HIE workbook itself (read-only) with the sheet named.
+    hie_file: "data/drop/predict/hie_schedule.csv"
+    hie_sheet: "HIEProdFlat"
+    # Header names as each source emits them. Rename here, never in code.
+    po_columns:
+      po_date: "Date"
+      po_number: "Document Number"
+      vendor: "Name"
+      item: "Item"
+      category: "Product Category"
+      qty_ordered: "Quantity"
+      qty_received: "Quantity Fulfilled/Received"
+      original_pi_date: "Original PI Date"
+      expected_receipt_date: "Expected Receipt Date"
+      closed: "Closed"
+      status: "Status"
+    hie_columns:
+      po_number: "PO"
+      item: "SKU"
+      date: "Date"
+      qty: "Qty"
+      status: "Status"
+      b_grade: "B Grade"
+
+  # Only these vendors are modelled (case-insensitive substring of PO `Name`).
+  vendor_match: ["HIE", "Hamson"]
+
+  # "PO12345", "PO#12345" and "12345" are the same PO. The first capture group
+  # of this pattern is the join key on both sides.
+  po_key_pattern: '(\d+)'
+
+  # What counts as "similar product". `category` = NetSuite Product Category.
+  # `sku_prefix` = the first N space/dash separated tokens of the SKU.
+  similarity:
+    basis: "category"          # category | sku_prefix
+    sku_prefix_tokens: 2
+    # Whose capacity competes with whose. `family` = similar products only;
+    # `all` = every HIE line shares one factory.
+    capacity_pool: "family"
+
+  # When is an HIE row "done"? Status match first; if the row carries no
+  # status, a date on or before the as-of date counts as produced.
+  completed_statuses: ["complete", "completed", "done", "finished", "produced", "shipped"]
+  past_dated_rows_are_complete: true
+  cancelled_po_values: ["T", "TRUE", "YES", "Y", "CLOSED"]
+
+  milestones: [0.25, 0.75, 1.00]
+
+  batches:
+    # Production rows for the same SKU no more than this many days apart are
+    # one run (one batch on HIE's line).
+    run_gap_days: 3
+    # History window used for throughput and batch sizing.
+    lookback_days: 365
+    # Throughput percentile used for the expected date, and the one used for
+    # the conservative date.
+    expected_percentile: 50
+    conservative_percentile: 25
+    # What HIE has shown it CAN do: a good (not best) 4-week stretch. A PI date
+    # is judged achievable against this rate, so HIE's own bad weeks count
+    # against HIE, not against the order book.
+    demonstrated_percentile: 80
+    # HIE's admin lag from PO to first production, as a low percentile of
+    # observed queue days. Higher percentiles fold backlog wait into the lag.
+    release_lag_percentile: 15
+    # Below this many production weeks a family borrows the all-HIE profile.
+    min_weeks_for_family_profile: 6
+
+  scenarios:
+    horizon_weeks: 104
+    # "Business as usual" replays our historical behaviour: later orders built
+    # ahead of open ones, and the historical cancellation rate.
+    replay_queue_jumps: true
+    replay_cancellations: true
+
+  # Verdict wording: a side "owns" the delay when it carries at least this
+  # share of the late days on completed lines.
+  verdict_primary_share: 0.60
+
+  output_dir: "runs/predict"
+  history_dir: "data/history/predict"     # dated input snapshots -> change log

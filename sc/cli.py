@@ -515,6 +515,40 @@ def command_run(args: argparse.Namespace) -> int:
     return EXIT_BLOCKED
 
 
+def command_predict(args: argparse.Namespace) -> int:
+    """Predictive HIE production schedule: whose delay is it, and what to expect."""
+    from dataclasses import replace
+
+    import pandas as pd
+
+    from .predict.inputs import InputError
+    from .predict.pipeline import run
+    from .predict.settings import load_settings
+
+    config: Config = load_config(args.config)
+    settings = load_settings(config)
+    overrides = {k: v for k, v in (("po_file", args.po), ("hie_file", args.hie)) if v is not None}
+    if args.hie_sheet:
+        overrides["hie_sheet"] = args.hie_sheet
+    if overrides:
+        settings = replace(settings, **{k: (Path(v).resolve() if k != "hie_sheet" else v) for k, v in overrides.items()})
+    as_of = pd.Timestamp(args.as_of) if args.as_of else None
+    try:
+        result = run(config, as_of=as_of, settings=settings, snapshot=not args.no_snapshot,
+                     synthetic=args.synthetic)
+    except InputError as exc:
+        logger.error("%s", exc)
+        return EXIT_ERROR
+    summary = result.summary
+    logger.info("verdict: %s", summary.get("call"))
+    logger.info("late-day split: ours %.0f%% / overload %.0f%% / HIE %.0f%%",
+                100 * summary.get("share_ours", 0), 100 * summary.get("share_overload", 0),
+                100 * summary.get("share_hie", 0))
+    logger.info("report:   %s", result.report)
+    logger.info("workbook: %s", result.workbook)
+    return EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m sc.cli",
@@ -568,6 +602,20 @@ def build_parser() -> argparse.ArgumentParser:
     extract_parser.add_argument("--force", action="store_true",
                                 help="land the data even when a blocking gate fails")
     extract_parser.set_defaults(func=command_extract)
+
+    predict_parser = subparsers.add_parser(
+        "predict", help="predictive HIE production schedule: whose delay is it, and what to expect"
+    )
+    predict_parser.add_argument("--po", default=None, help="PO export CSV (overrides predict.inputs.po_file)")
+    predict_parser.add_argument("--hie", default=None,
+                                help="HIE schedule CSV/XLSX/XLSM (overrides predict.inputs.hie_file)")
+    predict_parser.add_argument("--hie-sheet", default=None, help="sheet name when --hie is a workbook")
+    predict_parser.add_argument("--as-of", default=None, help="as-of date YYYY-MM-DD (default: today)")
+    predict_parser.add_argument("--no-snapshot", action="store_true",
+                                help="do not archive inputs / extend the change log")
+    predict_parser.add_argument("--synthetic", action="store_true",
+                                help="label the report as a demo on synthetic data")
+    predict_parser.set_defaults(func=command_predict)
 
     run = subparsers.add_parser("run", help="full pipeline (gated — see Phase 0 sign-off)")
     run.add_argument("--refresh", default="none")
