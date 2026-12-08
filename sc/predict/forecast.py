@@ -151,6 +151,11 @@ def _simulate(open_lines: pd.DataFrame, hie: pd.DataFrame, profile: CapacityProf
         unscheduled = float(line.qty_unscheduled) * (1.0 - cancel)
         denominator = sum(q for _, q in events) + unscheduled
         earliest = max(origin, line.po_date + pd.Timedelta(days=lag_days))
+        not_before = getattr(line, "not_before", pd.NaT)
+        if not pd.isna(not_before):
+            # A what-if line placed at the front of the queue still waits for
+            # HIE's normal release lag from its real PO date.
+            earliest = max(earliest, pd.Timestamp(not_before))
         known = [d for d, _ in events if not pd.isna(d)]
         if known:
             earliest = max(earliest, max(known))

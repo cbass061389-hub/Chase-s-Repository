@@ -552,6 +552,60 @@ def command_predict(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def command_launch_test(args: argparse.Namespace) -> int:
+    """What-if: when would proposed launch lines land in HIE's real queue?"""
+    import pickle
+
+    import pandas as pd
+
+    from .predict.inputs import InputError
+    from .predict.launch_test import launch_test, proposals_template
+    from .predict.pipeline import STATE_FILE
+    from .predict.settings import load_settings
+
+    config: Config = load_config(args.config)
+    settings = load_settings(config)
+    if args.template:
+        path = Path(args.template)
+        proposals_template().to_csv(path, index=False)
+        logger.info("template written: %s", path)
+        return EXIT_OK
+    if not args.proposals:
+        logger.error("give --proposals CSV (or --template PATH to get one)")
+        return EXIT_ERROR
+    state_path = Path(args.state) if args.state else None
+    if state_path is None:
+        found = sorted(settings.output_dir.glob(f"*/{STATE_FILE}"))
+        if not found:
+            logger.error("no model state found under %s; run `python -m sc.cli predict` first", settings.output_dir)
+            return EXIT_ERROR
+        state_path = found[-1]
+    with open(state_path, "rb") as fh:
+        state = pickle.load(fh)
+    try:
+        proposals = pd.read_csv(args.proposals, keep_default_na=False, na_values=[""])
+        result = launch_test(state.lines, state.hie_rows, state.profiles, state.behaviour, state.as_of, settings,
+                             proposals, priority=args.priority, distribution_days=args.distribution_days)
+    except InputError as exc:
+        logger.error("%s", exc)
+        return EXIT_ERROR
+    out_dir = Path(args.out) if args.out else state_path.parent / "launch_tests"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stamp = pd.Timestamp.now().strftime("%Y%m%d-%H%M%S")
+    result.proposals.to_csv(out_dir / f"launch_test_{stamp}.csv", index=False)
+    result.impact.to_csv(out_dir / f"launch_test_{stamp}_pushed_lines.csv", index=False)
+    show = ["name", "dept", "priority", "qty", "hie_finish_leave_alone", "ready_leave_alone", "ready_as_usual",
+            "launch_date", "ready_vs_launch_days_leave_alone", "order_by_date_leave_alone", "verdict"]
+    logger.info("model as of %s (%s)", state.as_of.date(), state_path)
+    logger.info("\n%s", result.proposals[show].to_string(index=False))
+    s = result.summary
+    logger.info("%d make launch, %d at risk, %d late. Existing lines pushed: %d (%.0f units, median +%.0f days)",
+                s["make_launch"], s["at_risk"], s["late"], s["existing_lines_pushed"],
+                s["existing_units_pushed"], s["median_push_days"])
+    logger.info("written: %s", out_dir)
+    return EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m sc.cli",
@@ -621,6 +675,22 @@ def build_parser() -> argparse.ArgumentParser:
     predict_parser.add_argument("--synthetic", action="store_true",
                                 help="label the report as a demo on synthetic data")
     predict_parser.set_defaults(func=command_predict)
+
+    launch_parser = subparsers.add_parser(
+        "launch-test", help="what-if: when would proposed launch lines finish in HIE's current queue?"
+    )
+    launch_parser.add_argument("--proposals", default=None,
+                               help="CSV: name, family or dept, qty, launch_date [, po_date, distribution_days, "
+                                    "priority, unit_price]")
+    launch_parser.add_argument("--template", default=None, help="write an example proposals CSV here and stop")
+    launch_parser.add_argument("--priority", choices=["back", "front"], default="back",
+                               help="back = normal new PO (default); front = jump the unscheduled queue")
+    launch_parser.add_argument("--distribution-days", type=int, default=42,
+                               help="HIE finish to ready-to-sell, when a row does not give its own")
+    launch_parser.add_argument("--state", default=None,
+                               help="model_state.pkl from a predict run (default: the latest)")
+    launch_parser.add_argument("--out", default=None, help="output folder (default: <run>/launch_tests)")
+    launch_parser.set_defaults(func=command_launch_test)
 
     run = subparsers.add_parser("run", help="full pipeline (gated — see Phase 0 sign-off)")
     run.add_argument("--refresh", default="none")

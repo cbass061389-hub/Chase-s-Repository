@@ -18,6 +18,7 @@ python -m sc.cli reconcile     # where the forked query logic diverges
 python -m sc.cli formulas      # what the calculation engines compute
 python -m sc.cli extract       # land the canonical layer
 python -m sc.cli predict       # HIE: whose delay is it, and when will open POs finish
+python -m sc.cli launch-test   # what-if: when would a proposed launch finish in HIE's queue
 ```
 
 > **New: predictive HIE schedule — [`docs/PREDICT.md`](docs/PREDICT.md).** It splits

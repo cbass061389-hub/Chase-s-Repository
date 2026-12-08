@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import pickle
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
@@ -21,6 +22,19 @@ from .settings import PredictSettings, load_settings
 from .tracker import load_tracker
 
 logger = logging.getLogger(__name__)
+
+
+STATE_FILE = "model_state.pkl"
+
+
+@dataclass
+class ModelState:
+    """The fitted model as of one HIE list: input to launch what-ifs."""
+    lines: pd.DataFrame
+    hie_rows: pd.DataFrame
+    profiles: dict
+    behaviour: pd.DataFrame
+    as_of: pd.Timestamp
 
 
 @dataclass
@@ -61,5 +75,9 @@ def run(config: Config, as_of: Optional[pd.Timestamp] = None, settings: Optional
     report = out_dir / "HIE_Predictive_Schedule.html"
     write_workbook(workbook, history, fc, prof, runs, changes, inputs.exceptions)
     write_html(report, history, fc, prof, changes, as_of, synthetic)
+    # Everything a what-if needs, so launch tests run in seconds, not a full reload.
+    with open(out_dir / STATE_FILE, "wb") as fh:
+        pickle.dump(ModelState(lines=history.lines, hie_rows=inputs.hie_rows, profiles=profiles,
+                               behaviour=history.behaviour, as_of=as_of), fh)
     (out_dir / "summary.json").write_text(json.dumps(history.summary, indent=2, default=str), encoding="utf-8")
     return RunResult(out_dir=out_dir, workbook=workbook, report=report, summary=history.summary)

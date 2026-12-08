@@ -242,3 +242,59 @@ class TestSnapshotsAndRun(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(HAS_PANDAS, "pandas not installed")
+class TestLaunchTest(unittest.TestCase):
+    """What-if launches dropped into the simulated queue."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.tmp = Path(tempfile.mkdtemp())
+        cls.settings, cls.inputs, cls.history, cls.fc = _pipeline(cls.tmp, rush_rate=0.3, hie_stall_rate=0.1)
+        cls.family = str(cls.history.lines.loc[cls.history.lines["status"] == "unscheduled", "family"].mode().iat[0])
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def _run(self, priority: str, qty: float = 300, launch: str = "2027-06-01"):
+        from sc.predict.launch_test import launch_test
+
+        props = pd.DataFrame([{"name": "NEW ONE", "family": self.family, "qty": qty, "launch_date": launch,
+                               "distribution_days": 42}])
+        return launch_test(self.history.lines, self.inputs.hie_rows, self._profiles(), self.history.behaviour,
+                           pd.Timestamp(AS_OF), self.settings, props, priority=priority, baseline=self.fc.lines)
+
+    def _profiles(self):
+        from sc.predict.batches import capacity_profiles
+
+        return capacity_profiles(self.inputs.hie_rows, pd.Timestamp(AS_OF), self.settings)[0]
+
+    def test_back_of_queue_pushes_nobody(self) -> None:
+        res = self._run("back")
+        self.assertEqual(res.summary["existing_lines_pushed"], 0)
+        row = res.proposals.iloc[0]
+        self.assertTrue(pd.notna(row["hie_finish_leave_alone"]))
+        self.assertGreaterEqual(row["hie_finish_as_usual"], row["hie_finish_leave_alone"])
+
+    def test_front_is_never_later_than_back_and_pushes_someone(self) -> None:
+        back, front = self._run("back"), self._run("front")
+        self.assertLessEqual(front.proposals.iloc[0]["hie_finish_leave_alone"],
+                             back.proposals.iloc[0]["hie_finish_leave_alone"])
+        self.assertGreater(front.summary["existing_lines_pushed"], 0)
+
+    def test_ready_date_and_verdict(self) -> None:
+        row = self._run("back", launch="2030-01-01").proposals.iloc[0]
+        self.assertEqual(row["ready_leave_alone"], row["hie_finish_leave_alone"] + pd.Timedelta(days=42))
+        self.assertEqual(row["verdict"], "makes launch")
+        late = self._run("back", launch="2026-12-15").proposals.iloc[0]
+        self.assertTrue(late["verdict"].startswith("late"))
+
+    def test_bad_input_fails_loudly(self) -> None:
+        from sc.predict.inputs import InputError
+        from sc.predict.launch_test import launch_test
+
+        with self.assertRaises(InputError):
+            launch_test(self.history.lines, self.inputs.hie_rows, self._profiles(), self.history.behaviour,
+                        pd.Timestamp(AS_OF), self.settings, pd.DataFrame([{"name": "X", "qty": 10}]))

@@ -47,6 +47,35 @@ ordering beyond capacity → *overload*. All three are recovered.
 `B − A` per line = days our post-plan behaviour costs. Each scenario runs at
 median (expected) and P25 (conservative) throughput.
 
+## Testing a new launch (what-if)
+
+Every `predict` run saves `model_state.pkl` next to its report. `launch-test`
+drops proposed lines into that live queue and answers: when would HIE finish,
+is it ready for launch, and who gets pushed? It takes seconds, not a full reload.
+
+```
+python -m sc.cli launch-test --template proposals.csv     # example input to edit
+python -m sc.cli launch-test --proposals proposals.csv    # uses the latest run
+python -m sc.cli launch-test --proposals proposals.csv --priority front
+```
+
+Input columns: `name`, `family` (e.g. `BK RUSH`) or `dept` (e.g. `P2 (UNITBC)`),
+`qty`, `launch_date`; optional `po_date` (default: the run's as-of date),
+`distribution_days` (default 42), `priority` (`back`/`front`), `unit_price`.
+
+- **back** (default): a normal new PO. It waits behind everything already on
+  order in its HIE department; nothing existing moves.
+- **front**: the proposal jumps every unscheduled line in its department (a
+  rush, or a swap after plan). HIE's listed schedule still goes first, and the
+  release lag still runs from the real PO date. The second CSV lists every
+  existing line it pushes and by how many days.
+
+Output per proposal: HIE finish under plan frozen / business as usual (expected
+and slow), ready-to-sell date (finish + distribution), days vs launch, the
+latest PO date that still makes launch with today's queue, and a verdict:
+*makes launch*, *at risk* (late only if we keep changing plans), *late even if
+nobody touches the plan*, or *beyond horizon* (department backlog too deep).
+
 ## Before the first real run
 
 1. **The PO saved search must include closed / fully received HIE lines.** The
