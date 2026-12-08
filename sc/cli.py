@@ -527,7 +527,10 @@ def command_predict(args: argparse.Namespace) -> int:
 
     config: Config = load_config(args.config)
     settings = load_settings(config)
-    overrides = {k: v for k, v in (("po_file", args.po), ("hie_file", args.hie)) if v is not None}
+    overrides = {k: v for k, v in (("po_file", args.po), ("hie_file", args.hie),
+                                   ("tracker_file", args.tracker), ("snapshot_dir", args.snapshots)) if v is not None}
+    if args.po or args.hie:
+        settings = replace(settings, source="netsuite")
     if args.hie_sheet:
         overrides["hie_sheet"] = args.hie_sheet
     if overrides:
@@ -610,6 +613,8 @@ def build_parser() -> argparse.ArgumentParser:
     predict_parser.add_argument("--hie", default=None,
                                 help="HIE schedule CSV/XLSX/XLSM (overrides predict.inputs.hie_file)")
     predict_parser.add_argument("--hie-sheet", default=None, help="sheet name when --hie is a workbook")
+    predict_parser.add_argument("--tracker", default=None, help="CM_Open_Order_Tracker_1.xlsx (tracker source)")
+    predict_parser.add_argument("--snapshots", default=None, help="folder of weekly HIE list CSVs (hie_hist)")
     predict_parser.add_argument("--as-of", default=None, help="as-of date YYYY-MM-DD (default: today)")
     predict_parser.add_argument("--no-snapshot", action="store_true",
                                 help="do not archive inputs / extend the change log")

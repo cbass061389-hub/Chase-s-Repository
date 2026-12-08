@@ -53,6 +53,10 @@ class PredictSettings:
     output_dir: Path
     history_dir: Path
     verdict_primary_share: float = 0.60
+    source: str = "tracker"
+    tracker_file: Path = Path()
+    snapshot_dir: Path = Path()
+    product_line_rules: Dict[str, Any] = None  # type: ignore[assignment]
     demonstrated_percentile: float = 80.0
     release_lag_percentile: float = 15.0
 
@@ -85,9 +89,13 @@ def load_settings(config: Config) -> PredictSettings:
     if basis not in ("category", "sku_prefix"):
         raise ConfigError("predict.similarity.basis must be 'category' or 'sku_prefix'")
     pool: str = str(sim.get("capacity_pool", "family"))
-    if pool not in ("family", "all"):
-        raise ConfigError("predict.similarity.capacity_pool must be 'family' or 'all'")
+    if pool not in ("family", "tab", "all"):
+        raise ConfigError("predict.similarity.capacity_pool must be 'family', 'tab' or 'all'")
 
+    source: str = str(raw.get("source", "tracker"))
+    if source not in ("tracker", "netsuite"):
+        raise ConfigError("predict.source must be 'tracker' or 'netsuite'")
+    trk: Dict[str, Any] = dict(raw.get("tracker") or {})
     batches: Dict[str, Any] = _need(raw, "batches", "")
     scen: Dict[str, Any] = _need(raw, "scenarios", "")
     milestones: List[float] = sorted(float(m) for m in _need(raw, "milestones", ""))
@@ -120,6 +128,10 @@ def load_settings(config: Config) -> PredictSettings:
         output_dir=resolve(str(_need(raw, "output_dir", ""))),
         history_dir=resolve(str(_need(raw, "history_dir", ""))),
         verdict_primary_share=float(raw.get("verdict_primary_share", 0.60)),
+        source=source,
+        tracker_file=resolve(str(trk.get("tracker_file", "data/drop/predict/CM_Open_Order_Tracker_1.xlsx"))),
+        snapshot_dir=resolve(str(trk.get("snapshot_dir", "data/drop/predict/hie_hist"))),
+        product_line_rules=dict(trk.get("product_line_rules") or {}),
         demonstrated_percentile=float(batches.get("demonstrated_percentile", 80)),
         release_lag_percentile=float(batches.get("release_lag_percentile", 15)),
     )

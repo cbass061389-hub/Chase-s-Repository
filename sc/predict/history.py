@@ -133,11 +133,11 @@ def similar_orders(lines: pd.DataFrame, hie: pd.DataFrame, as_of: pd.Timestamp,
                    settings: PredictSettings) -> pd.DataFrame:
     """For every line that has started: later similar orders placed before it finished."""
     lines = lines.copy()
-    lines["pool"] = pool_of(lines["family"], settings)
+    lines["pool"] = pool_of(lines, settings)
     lines["open_until"] = lines["completion_date"].fillna(as_of)
     produced = hie[hie["is_complete"] & hie["matched_po"]].merge(
         lines[["po_key", "sku", "po_date"]], on=["po_key", "sku"], how="inner")
-    produced["pool"] = pool_of(produced["family"], settings)
+    produced["pool"] = pool_of(produced, settings)
     pairs: List[pd.DataFrame] = []
     active = lines[lines["status"].isin(["complete", "in_production", "scheduled"])
                    & lines["po_date"].notna()]
@@ -180,26 +180,36 @@ def release_lag(lines: pd.DataFrame, settings: PredictSettings) -> tuple[pd.Seri
     """
     q = settings.release_lag_percentile / 100.0
     started = lines[lines["queue_days"].notna()].copy()
-    started["pool"] = pool_of(started["family"], settings)
+    started["pool"] = pool_of(started, settings)
     overall = float(started["queue_days"].quantile(q)) if len(started) else 0.0
     per_pool = started.groupby("pool")["queue_days"].agg(lambda s: s.quantile(q) if len(s) >= 5 else np.nan)
     return per_pool.fillna(overall).clip(lower=0).rename("release_lag_days"), overall
 
 
 def _actual_backlog(lines: pd.DataFrame, hie: pd.DataFrame) -> List[float]:
-    """Units of older same-pool lines not yet built on the day each line was placed."""
-    produced = hie[hie["is_complete"] & hie["matched_po"]]
-    ahead: List[float] = []
-    for row in lines.itertuples(index=False):
-        older = lines[(lines["pool"] == row.pool) & (lines["po_date"] < row.po_date) & (lines["qty_effective"] > 0)]
-        if older.empty or pd.isna(row.po_date):
-            ahead.append(0.0)
-            continue
-        built = produced[produced["date"] < row.po_date].groupby(["po_key", "sku"])["qty"].sum()
-        idx = pd.MultiIndex.from_frame(older[["po_key", "sku"]].astype(object))
-        done_before = built.reindex(idx).fillna(0.0).values
-        ahead.append(float(np.clip(older["qty_effective"].values - done_before, 0, None).sum()))
-    return ahead
+    """Units of older same-pool lines not yet built on the day each line was placed.
+
+    = ordered by older lines - produced for older lines before that day.
+    Vectorised per pool (two masks per line, no group-by inside the loop):
+    thousands of real batches would otherwise take minutes.
+    """
+    produced = hie[hie["is_complete"] & hie["matched_po"]].merge(
+        lines[["po_key", "sku", "po_date", "pool"]], on=["po_key", "sku"], how="inner")
+    out = pd.Series(0.0, index=lines.index)
+    for pool, grp in lines[lines["po_date"].notna()].groupby("pool"):
+        po_dates = grp["po_date"].values
+        eff = grp["qty_effective"].clip(lower=0).values
+        pr = produced[produced["pool"] == pool]
+        p_line_date = pr["po_date"].values
+        p_date = pr["date"].values
+        p_qty = pr["qty"].values.astype(float)
+        for idx, d in zip(grp.index, po_dates):
+            older = po_dates < d
+            if not older.any():
+                continue
+            built = p_qty[(p_line_date < d) & (p_date < d)].sum()
+            out[idx] = max(0.0, float(eff[older].sum()) - float(built))
+    return out.tolist()
 
 
 def _fair_backlog(lines: pd.DataFrame, profiles: Dict[str, CapacityProfile]) -> pd.Series:
@@ -232,7 +242,7 @@ def _fair_backlog(lines: pd.DataFrame, profiles: Dict[str, CapacityProfile]) -> 
 def attribute(lines: pd.DataFrame, pairs: pd.DataFrame, hie: pd.DataFrame,
               profiles: Dict[str, CapacityProfile], settings: PredictSettings) -> pd.DataFrame:
     out = lines.copy()
-    out["pool"] = pool_of(out["family"], settings)
+    out["pool"] = pool_of(out, settings)
     if pairs.empty:
         agg = pd.DataFrame(columns=["po_key", "sku", "later_orders", "later_units", "units_built_first",
                                     "later_cancelled_units"])
@@ -292,7 +302,9 @@ def behaviour_rates(lines: pd.DataFrame, pairs: pd.DataFrame, profiles: Dict[str
         weeks = max(1.0, settings.lookback_days / 7.0)
         pp = pairs[(pairs["later_po_date"] > window_start)] if not pairs.empty else pairs
         if not pp.empty:
-            pp = pp[pool_of(pp["family"], settings) == pool]
+            fam_pool = lines.drop_duplicates(["po_key", "sku"]).set_index(["po_key", "sku"])["pool"]
+            idx = pd.MultiIndex.from_frame(pp[["po_key", "sku"]].astype(object))
+            pp = pp[fam_pool.reindex(idx).values == pool]
         jump_units = (float(pp.groupby(["later_po_key", "later_sku"])["later_units_built_first"].max().sum())
                       if not pp.empty else 0.0)
         jump_rate_weekly = jump_units / weeks

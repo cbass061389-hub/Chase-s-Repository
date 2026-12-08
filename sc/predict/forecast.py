@@ -185,7 +185,7 @@ def _simulate(open_lines: pd.DataFrame, hie: pd.DataFrame, profile: CapacityProf
 def forecast(lines: pd.DataFrame, hie: pd.DataFrame, profiles: Dict[str, CapacityProfile],
              behaviour: pd.DataFrame, as_of: pd.Timestamp, settings: PredictSettings) -> Forecast:
     open_lines = lines[lines["status"].isin(OPEN_STATUSES)].copy()
-    open_lines["pool"] = pool_of(open_lines["family"], settings)
+    open_lines["pool"] = pool_of(open_lines, settings)
     rates_by_pool: Dict[str, Dict[str, float]] = (
         {r["pool"]: r for r in behaviour.to_dict("records")} if not behaviour.empty else {})
 

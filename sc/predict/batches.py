@@ -42,8 +42,13 @@ class CapacityProfile:
         return self.weekly_expected / 7.0
 
 
-def pool_of(family: pd.Series, settings: PredictSettings) -> pd.Series:
-    return family if settings.capacity_pool == "family" else pd.Series(ALL_POOL, index=family.index)
+def pool_of(frame: pd.DataFrame, settings: PredictSettings) -> pd.Series:
+    """Capacity pool per row: the family, HIE's own department (tab), or all of HIE."""
+    if settings.capacity_pool == "family":
+        return frame["family"]
+    if settings.capacity_pool == "tab" and "tab" in frame.columns:
+        return frame["tab"].fillna(frame["family"]).astype(str)
+    return pd.Series(ALL_POOL, index=frame.index)
 
 
 def build_runs(rows: pd.DataFrame, gap_days: int) -> pd.DataFrame:
@@ -55,7 +60,9 @@ def build_runs(rows: pd.DataFrame, gap_days: int) -> pd.DataFrame:
     ordered["run_break"] = gap.isna() | (gap > gap_days)
     ordered["run_id"] = ordered["run_break"].cumsum()
     return (ordered.groupby("run_id", as_index=False)
-                   .agg(sku=("sku", "first"), family=("family", "first"), start=("date", "min"),
+                   .agg(sku=("sku", "first"), family=("family", "first"),
+                        **({"tab": ("tab", "first")} if "tab" in ordered.columns else {}),
+                        start=("date", "min"),
                         end=("date", "max"), qty=("qty", "sum"), entries=("qty", "size"),
                         pos=("po_key", "nunique")))
 
@@ -104,12 +111,12 @@ def capacity_profiles(hie: pd.DataFrame, as_of: pd.Timestamp,
                       settings: PredictSettings) -> tuple[Dict[str, CapacityProfile], pd.DataFrame]:
     """Profile per capacity pool, plus the run table for the whole history."""
     rows = hie.copy()
-    rows["pool"] = pool_of(rows["family"], settings)
+    rows["pool"] = pool_of(rows, settings)
     window_start = as_of - pd.Timedelta(days=settings.lookback_days)
     done = rows[rows["is_complete"] & (rows["date"] > window_start) & (rows["date"] <= as_of)]
     runs_all: pd.DataFrame = build_runs(rows[rows["is_complete"]], settings.run_gap_days)
     runs_window: pd.DataFrame = build_runs(done, settings.run_gap_days)
-    runs_window["pool"] = pool_of(runs_window["family"], settings) if not runs_window.empty else []
+    runs_window["pool"] = pool_of(runs_window, settings) if not runs_window.empty else []
 
     fallback: CapacityProfile = _profile(ALL_POOL, "all-HIE", done, runs_window, settings)
     profiles: Dict[str, CapacityProfile] = {ALL_POOL: fallback}

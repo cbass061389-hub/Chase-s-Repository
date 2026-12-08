@@ -297,6 +297,20 @@ extract:
 # Every threshold that shapes that answer lives here, not in code.
 # ==========================================================================
 predict:
+  # `tracker` (default): CM_Open_Order_Tracker_1.xlsx + the weekly HIE list
+  # history in the Supply Chain Hub cache. `netsuite`: PO export + HIEProdFlat.
+  source: "tracker"
+  tracker:
+    # Local copies (download from Supply Chain Hub; never committed).
+    tracker_file: "data/drop/predict/CM_Open_Order_Tracker_1.xlsx"
+    # One CSV per weekly HIE open order list: Supply Chain Hub/tools/cache/hie_hist
+    snapshot_dir: "data/drop/predict/hie_hist"
+    # SKU -> product line when the tracker has not classified the item.
+    product_line_rules:
+      # Longest first: the first prefix that matches is stripped.
+      strip_prefixes: ["BCP PRE", "CP PRE", "BCP POI", "CP POI", "BCC CRM", "CP CRM", "S PRE", "S CRM", "S POI",
+                       "A PRE", "A POI", "P PRE", "P UNI", "A UNI", "C PRE", "BCC", "CP"]
+      two_token_heads: ["BK", "LE", "SE", "AIR", "CRM"]
   inputs:
     # NetSuite PO line export (id 2600946). For history to mean anything this
     # saved search must include CLOSED / fully received lines, not just open
@@ -337,11 +351,13 @@ predict:
   # What counts as "similar product". `category` = NetSuite Product Category.
   # `sku_prefix` = the first N space/dash separated tokens of the SKU.
   similarity:
-    basis: "category"          # category | sku_prefix
+    basis: "category"          # category | sku_prefix  (tracker: product line)
     sku_prefix_tokens: 2
     # Whose capacity competes with whose. `family` = similar products only;
     # `all` = every HIE line shares one factory.
-    capacity_pool: "family"
+    # `tab` = HIE's own department (P2 UNITBC, Radial RD, shaft, Carom ...):
+    # the line a batch actually competes for. Tracker source only.
+    capacity_pool: "tab"
 
   # When is an HIE row "done"? Status match first; if the row carries no
   # status, a date on or before the as-of date counts as produced.

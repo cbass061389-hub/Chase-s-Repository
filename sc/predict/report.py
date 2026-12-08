@@ -79,15 +79,50 @@ def _attribution_bars(lines: pd.DataFrame) -> str:
     return "".join(out)
 
 
+EXCEL_MAX_ROWS = 1_000_000
+
+
+def _similar_sheets(pairs: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """One row per line, plus the pairs that matter.
+
+    Every later order in the same HIE department is too many rows for Excel
+    (millions on a busy tab). The detail keeps same-product-line orders and any
+    later order HIE actually built first; the roll-up keeps the full counts.
+    """
+    if pairs is None or pairs.empty:
+        empty = pd.DataFrame({"note": ["no similar orders"]})
+        return empty, empty
+    keys = ["po_key", "po_number", "sku", "family", "po_date", "open_until"]
+    jumped = pairs["later_units_built_first"] > 0
+    rollup = (pairs.assign(
+        same_family_orders=pairs["same_family"].astype(int),
+        same_family_qty=pairs["later_qty_ordered"].where(pairs["same_family"], 0.0),
+        orders_built_first=jumped.astype(int))
+        .groupby(keys, dropna=False)
+        .agg(later_orders_same_dept=("later_po_key", "size"),
+             later_qty_same_dept=("later_qty_ordered", "sum"),
+             later_qty_cancelled=("later_qty_cancelled", "sum"),
+             same_family_orders=("same_family_orders", "sum"),
+             same_family_qty=("same_family_qty", "sum"),
+             orders_built_first=("orders_built_first", "sum"),
+             units_built_first=("later_units_built_first", "sum"))
+        .reset_index().sort_values("units_built_first", ascending=False))
+    detail = pairs[pairs["same_family"] | jumped]
+    detail = detail.sort_values(["later_units_built_first", "po_date"], ascending=[False, True])
+    return rollup, detail.head(EXCEL_MAX_ROWS)
+
+
 def write_workbook(path: Path, history: History, fc: Forecast, profiles: pd.DataFrame,
                    runs: pd.DataFrame, changes: pd.DataFrame, exceptions: List[dict]) -> None:
     summary = pd.DataFrame([{"metric": k, "value": v} for k, v in history.summary.items()])
+    similar_rollup, similar_detail = _similar_sheets(history.similar_orders)
     sheets = {
         "Summary": summary,
         "Forecast by Line": fc.lines,
         "Forecast Batches": fc.batches,
         "Project History": history.lines.drop(columns=["pool"], errors="ignore"),
-        "Similar Orders": history.similar_orders,
+        "Similar Orders (by line)": similar_rollup,
+        "Similar Orders (detail)": similar_detail,
         "Our Behaviour": history.behaviour,
         "HIE Batch Profile": profiles,
         "HIE Runs": runs,
@@ -97,7 +132,7 @@ def write_workbook(path: Path, history: History, fc: Forecast, profiles: pd.Data
     }
     with pd.ExcelWriter(path, engine="openpyxl") as xl:
         for name, frame in sheets.items():
-            frame.to_excel(xl, sheet_name=name, index=False)
+            frame.head(EXCEL_MAX_ROWS).to_excel(xl, sheet_name=name, index=False)
             ws = xl.sheets[name]
             ws.freeze_panes = "A2"
             for col in ws.columns:
@@ -134,7 +169,28 @@ def write_html(path: Path, history: History, fc: Forecast, profiles: pd.DataFram
 
     worst = history.lines[history.lines["late_days"].fillna(0) > 0].sort_values("late_days", ascending=False)
     change_summary = ""
-    if changes is not None and not changes.empty:
+    if changes is not None and not changes.empty and "by" in changes.columns:
+        recent_cut = as_of - pd.Timedelta(days=365)
+        c = changes.copy()
+        c["date"] = pd.to_datetime(c["date"])
+        labels = {"batch_added_to_existing_po": "Batch added to a PO HIE already had",
+                  "qty_changed": "Quantity changed on a listed batch",
+                  "batch_removed_open": "Batch pulled before it was built",
+                  "hie_redated_later": "HIE moved finish later (no change from us)",
+                  "hie_pulled_in": "HIE pulled finish earlier",
+                  "pi_reissued": "HIE re-issued the PI date"}
+        agg = (c.groupby(["by", "event"])
+                .agg(events=("event", "size"),
+                     last_12m=("date", lambda d: int((d > recent_cut).sum())),
+                     net=("delta", lambda v: pd.to_numeric(v, errors="coerce").sum()))
+                .reset_index())
+        agg["what"] = agg["event"].map(labels).fillna(agg["event"])
+        agg = agg.sort_values(["by", "events"], ascending=[False, False])
+        change_summary = ('<p class="note">Counted from consecutive weekly HIE lists — measured, not inferred. '
+                          '"Net" is units for quantity events and days for date events.</p>'
+                          + _table(agg, {"by": "Who", "what": "Change", "events": "All history",
+                                         "last_12m": "Last 12 months", "net": "Net units / days"}))
+    elif changes is not None and not changes.empty:
         counts = changes.groupby("event").agg(events=("event", "size"), net=("delta", "sum")).reset_index()
         change_summary = _table(counts, {"event": "Event", "events": "Count", "net": "Net units / days"})
     else:
@@ -248,7 +304,7 @@ Throughput is from completed rows only, 4-week rolling.</p>
                 "our_days": "Our days", "overload_days": "Overload days", "hie_days": "HIE days"},
         dates=["po_date", "start_actual", "actual_25", "actual_75", "original_pi_date", "completion_date"], limit=40)}
 
-<h2>Measured changes since snapshots began</h2>
+<h2>Who changed the plan — measured week by week</h2>
 {change_summary}
 
 <h2>Read this before quoting a number</h2>

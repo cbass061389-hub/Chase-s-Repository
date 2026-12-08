@@ -28,8 +28,8 @@ AS_OF = "2026-12-08"
 def _settings(tmp: Path, po: Path, hie: Path):
     from sc.predict.settings import load_settings
 
-    return replace(load_settings(load_config()), po_file=po, hie_file=hie,
-                   output_dir=tmp / "out", history_dir=tmp / "history")
+    return replace(load_settings(load_config()), po_file=po, hie_file=hie, source="netsuite",
+                   capacity_pool="family", output_dir=tmp / "out", history_dir=tmp / "history")
 
 
 def _pipeline(tmp: Path, **sim):

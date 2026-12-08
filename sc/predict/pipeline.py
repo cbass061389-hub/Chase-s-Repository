@@ -18,6 +18,7 @@ from .history import build_history
 from .inputs import load_inputs
 from .report import write_html, write_workbook
 from .settings import PredictSettings, load_settings
+from .tracker import load_tracker
 
 logger = logging.getLogger(__name__)
 
@@ -33,16 +34,23 @@ class RunResult:
 def run(config: Config, as_of: Optional[pd.Timestamp] = None, settings: Optional[PredictSettings] = None,
         snapshot: bool = True, synthetic: bool = False) -> RunResult:
     settings = settings or load_settings(config)
-    as_of = (as_of or pd.Timestamp.today()).normalize()
-    inputs = load_inputs(settings, config.canonical, as_of)
+    measured = pd.DataFrame()
+    if settings.source == "tracker":
+        data = load_tracker(settings, config.canonical, as_of)
+        inputs, measured, as_of = data.inputs, data.events, data.inputs.as_of
+        logger.info("HIE list history: %d weekly lists, %s to %s", len(data.snapshot_dates),
+                    data.snapshot_dates[0].date(), data.snapshot_dates[-1].date())
+    else:
+        as_of = (as_of or pd.Timestamp.today()).normalize()
+        inputs = load_inputs(settings, config.canonical, as_of)
     logger.info("loaded %d HIE PO lines, %d HIE schedule rows, %d exceptions",
                 len(inputs.po_lines), len(inputs.hie_rows), len(inputs.exceptions))
     profiles, runs = capacity_profiles(inputs.hie_rows, as_of, settings)
     history = build_history(inputs.po_lines, inputs.hie_rows, profiles, as_of, settings)
     fc = forecast(history.lines, inputs.hie_rows, profiles, history.behaviour, as_of, settings)
 
-    changes = pd.DataFrame()
-    if snapshot:
+    changes = measured
+    if snapshot and settings.source != "tracker":
         snapshots.archive(history.lines, inputs.hie_rows, settings.history_dir, as_of)
         changes = snapshots.diff(settings.history_dir, as_of)
 
